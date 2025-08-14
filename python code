@@ -1,0 +1,150 @@
+
+class Flight:
+    def __init__(self, number, origin, destination, seat_capacity):
+        self.number = number
+        self.origin = origin
+        self.destination = destination 
+        self.seat_capacity = seat_capacity
+        self.available_seats = seat_capacity
+        self.booked_seats = []
+    
+    def book_seat(self, seat_number):
+        if seat_number in self.booked_seats:
+            raise ValueError(f"Seat {seat_number} is already booked")
+        if seat_number &lt; 1 or seat_number &gt; self.seat_capacity:
+            raise ValueError(f"Invalid seat number. Must be between 1 and {self.seat_capacity}")
+        
+        self.booked_seats.append(seat_number)
+        self.available_seats -= 1
+        return True
+    
+    def cancel_booking(self, seat_number):
+        if seat_number not in self.booked_seats:
+            raise ValueError(f"Seat {seat_number} is not currently booked")
+        
+        self.booked_seats.remove(seat_number)
+        self.available_seats += 1
+        return True
+    
+    def __str__(self):
+        return (f"Flight {self.number}: {self.origin} → {self.destination}\n"
+                f"Capacity: {self.seat_capacity}, Available: {self.available_seats}\n"
+                f"Booked Seats: {sorted(self.booked_seats)}")
+
+class Booking:
+    def __init__(self, passenger_name, seat_number, flight):
+        self.passenger_name = passenger_name
+        self.seat_number = seat_number 
+        self.flight = flight
+    
+    def __str__(self):
+        return f"{self.passenger_name} - Seat {self.seat_number} on {self.flight.number}"
+
+class FlightSystem:
+    def __init__(self):
+        self.flights = {}
+        self.bookings = []
+    
+    def add_flight(self, number, origin, destination, seat_capacity):
+        if number in self.flights:
+            raise ValueError("Flight number already exists")
+        
+        self.flights[number] = Flight(number, origin, destination, seat_capacity)
+        return f"Flight {number} added successfully"
+    
+    def book_ticket(self, flight_number, passenger_name, seat_number):
+        if flight_number not in self.flights:
+            raise ValueError("Flight not found")
+        
+        flight = self.flights[flight_number]
+        if flight.book_seat(seat_number):
+            booking = Booking(passenger_name, seat_number, flight)
+            self.bookings.append(booking)
+            return f"Booking confirmed for {passenger_name} on flight {flight_number}, seat {seat_number}"
+    
+    def cancel_booking(self, passenger_name, flight_number, seat_number):
+        if flight_number not in self.flights:
+            raise ValueError("Flight not found")
+        
+        flight = self.flights[flight_number]
+        booking = next((b for b in self.bookings 
+                       if b.passenger_name == passenger_name 
+                       and b.flight.number == flight_number
+                       and b.seat_number == seat_number), None)
+        
+        if not booking:
+            raise ValueError("Booking not found")
+        
+        if flight.cancel_booking(seat_number):
+            self.bookings.remove(booking)
+            return f"Booking cancelled for {passenger_name} on flight {flight_number}, seat {seat_number}"
+    
+    def list_flights(self):
+        if not self.flights:
+            return "No flights available"
+        return "\n".join(str(flight) for flight in self.flights.values())
+    
+    def list_bookings(self):
+        if not self.bookings:
+            return "No bookings found"
+        return "\n".join(str(booking) for booking in self.bookings)
+
+def display_menu():
+    print("\nFlight Booking System")
+    print("1. Add new flight")
+    print("2. Book a ticket")
+    print("3. Cancel booking")
+    print("4. List all flights")
+    print("5. List all bookings")
+    print("6. Exit")
+
+def main():
+    system = FlightSystem()
+    
+    while True:
+        display_menu()
+        choice = input("Enter your choice (1-6): ")
+        
+        try:
+            if choice == "1":
+                number = input("Enter flight number: ")
+                origin = input("Enter origin: ")
+                destination = input("Enter destination: ")
+                capacity = int(input("Enter seat capacity: "))
+                print(system.add_flight(number, origin, destination, capacity))
+                
+            elif choice == "2":
+                flight_number = input("Enter flight number: ")
+                passenger = input("Enter passenger name: ")
+                seat = int(input("Enter seat number: "))
+                print(system.book_ticket(flight_number, passenger, seat))
+                
+            elif choice == "3":
+                flight_number = input("Enter flight number: ")
+                passenger = input("Enter passenger name: ")
+                seat = int(input("Enter seat number: "))
+                print(system.cancel_booking(passenger, flight_number, seat))
+                
+            elif choice == "4":
+                print("\nAvailable Flights:")
+                print(system.list_flights())
+                
+            elif choice == "5":
+                print("\nCurrent Bookings:")
+                print(system.list_bookings())
+                
+            elif choice == "6":
+                print("Exiting the system. Goodbye!")
+                break
+                
+            else:
+                print("Invalid choice. Please enter a number between 1 and 6.")
+                
+        except ValueError as e:
+            print(f"Error: {e}")
+        except Exception as e:
+            print(f"An unexpected error occurred: {e}")
+
+if __name__ == "__main__":
+    main()
+
